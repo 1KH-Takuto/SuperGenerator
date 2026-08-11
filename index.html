@@ -209,7 +209,7 @@
     <h1>Text Box Generator</h1>
     <span>&mdash; Cap-height Geometry System</span>
   </div>
-  <div class="badge-locked">Google Sans Medium &middot; 72px Fixed</div>
+  <div class="badge-locked">Google Sans Medium &middot; 72px &middot; Max 840px</div>
 </header>
 
 <div id="preview-panel">
@@ -221,9 +221,7 @@
 
   <div class="ctrl-section">
     <div class="section-label">Text Content</div>
-    <textarea id="text-input" spellcheck="false">The quick brown
-fox jumped over
-the lazy dog.</textarea>
+    <textarea id="text-input" spellcheck="false">The quick brown fox jumped over the lazy dog.</textarea>
   </div>
 
   <div class="ctrl-section">
@@ -277,10 +275,11 @@ the lazy dog.</textarea>
 
 <script>
 /* ============================================================================
-   GEOMETRY SYSTEM (GOOGLE SANS MEDIUM @ 72PX FIXED, CENTER ALIGNED)
+   GEOMETRY SYSTEM (GOOGLE SANS MEDIUM @ 72PX FIXED, MAX WIDTH 840PX)
 
    Red Square Grid Unit S = 0.5 * cap_height:
      - FONT_SIZE: Fixed 72px
+     - MAX_CANVAS_WIDTH: Fixed 840px (auto word-wrapping)
      - FONT: Google Sans Text / Google Sans (Weight 500)
      - ALIGNMENT: Fixed Center
      - RED SQUARE UNIT S: 0.5 * cap_height
@@ -288,18 +287,17 @@ the lazy dog.</textarea>
      - PADDING X: 0.500 * cap_height (1 * S)
      - CORNER RADIUS: 0.1335606 * box_height
      - PITCH (LINE SPACING): 1.500 * cap_height (3 * S)
-       Distance between Line 1 baseline and Line 2 cap-top = 1 * S (25.45px)
-       Adjacent boxes overlap vertically by exactly 1 * S (25.45px)
    ========================================================================= */
 
 const FONT_SIZE         = 72;
+const MAX_CANVAS_WIDTH  = 840;               // Maximum allowable box width in px
 const FONT_FAMILY       = "'Google Sans Text', 'Google Sans', sans-serif";
 const FONT_WEIGHT       = 500;
 
-const BOX_H_PER_CAP     = 2.000;              // 4 * S (101.8055px @ 72px)
-const PAD_X_PER_CAP     = 0.500;              // 1 * S (25.4514px @ 72px)
-const CORNER_PER_BOX_H  = 13.77 / 103.1036;   // 0.1335606 (13.6\text{px} @ 72px)
-const PITCH_PER_CAP     = 1.500;              // 3 * S (76.354px @ 72px)
+const BOX_H_PER_CAP     = 2.000;              // 4 * S
+const PAD_X_PER_CAP     = 0.500;              // 1 * S
+const CORNER_PER_BOX_H  = 13.77 / 103.1036;   // 0.1335606
+const PITCH_PER_CAP     = 1.500;              // 3 * S
 const CAP_PER_EM_FALLBK = 0.716;
 
 /* ---------- State ---------- */
@@ -331,18 +329,53 @@ function capHeight(fontStr) {
   return (a && isFinite(a) && a > 0) ? a : CAP_PER_EM_FALLBK * FONT_SIZE;
 }
 
+/* ---------- Word Wrapping for Max Canvas Width ---------- */
+function wrapLines(rawParagraphs, fontStr, maxInkW) {
+  const wrapped = [];
+
+  rawParagraphs.forEach(rawLine => {
+    const lineStr = rawLine.trim();
+    if (!lineStr) return;
+
+    const words = lineStr.split(/\s+/);
+    let currentWords = [];
+
+    words.forEach(word => {
+      const candidate = currentWords.length ? currentWords.join(' ') + ' ' + word : word;
+      const m = measure(candidate, fontStr);
+      const inkW = m.left + m.right;
+
+      if (inkW <= maxInkW || currentWords.length === 0) {
+        currentWords.push(word);
+      } else {
+        wrapped.push(currentWords.join(' '));
+        currentWords = [word];
+      }
+    });
+
+    if (currentWords.length) {
+      wrapped.push(currentWords.join(' '));
+    }
+  });
+
+  return wrapped;
+}
+
 /* ---------- Layout ---------- */
 function buildMetrics() {
-  const lines = document.getElementById('text-input').value
-                  .split('\n').filter(l => l.trim() !== '');
+  const rawParagraphs = document.getElementById('text-input').value.split('\n');
   const fontStr = getFontStr();
   const cap   = capHeight(fontStr);
-  const S     = 0.5 * cap;                    // Red square grid unit
-  const boxH  = BOX_H_PER_CAP    * cap;      // 4 * S
-  const padX  = PAD_X_PER_CAP    * cap;      // 1 * S
+  const S     = 0.5 * cap;
+  const boxH  = BOX_H_PER_CAP    * cap;
+  const padX  = PAD_X_PER_CAP    * cap;
   const round = CORNER_PER_BOX_H * boxH;
-  const pitch = PITCH_PER_CAP    * cap;      // 3 * S
-  const baselineInBox = 1.5 * cap;           // 3 * S from top of box
+  const pitch = PITCH_PER_CAP    * cap;
+  const baselineInBox = 1.5 * cap;
+
+  // Max ink width allowed before wrapping
+  const maxInkW = MAX_CANVAS_WIDTH - (2 * padX);
+  const lines = wrapLines(rawParagraphs, fontStr, maxInkW);
 
   const lineMetrics = lines.map(line => {
     const m = measure(line, fontStr);
@@ -422,9 +455,9 @@ function render() {
 
   document.getElementById('metrics').innerHTML =
     `Cap Height <b>${M.cap.toFixed(2)}px</b> &middot; ` +
-    `Grid Unit (Red Sq) <b>${M.S.toFixed(2)}px</b><br>` +
+    `Max Width <b>${MAX_CANVAS_WIDTH}px</b><br>` +
     `Box Height <b>${M.boxH.toFixed(2)}px</b> &middot; ` +
-    `Leading Pitch <b>${M.pitch.toFixed(2)}px</b><br>` +
+    `Padding <b>${M.padX.toFixed(2)}px</b><br>` +
     `<span class="note">${M.lineMetrics.length} line${M.lineMetrics.length === 1 ? '' : 's'} &middot; ` +
     `Canvas size ${Math.round(M.maxW)} &times; ${Math.round(M.totalH)}px</span>`;
 
