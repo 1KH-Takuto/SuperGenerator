@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Text Box Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Text:wght@500&family=Google+Sans:wght@500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f8f9fa;
+    --surface: #ffffff;
+    --border: rgba(0,0,0,0.08);
+    --border-em: rgba(0,0,0,0.15);
+    --text: #1f1f1f;
+    --text-muted: #5f6368;
+    --text-hint: #80868b;
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --blue: #1a73e8;
+    --blue-hover: #1557b0;
+    --blue-bg: #e8f0fe;
+  }
+
+  body {
+    font-family: 'Google Sans Text', 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    grid-template-rows: 56px 1fr;
+    gap: 0;
+  }
+
+  header {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+  }
+  .header-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 { font-size: 16px; font-weight: 500; letter-spacing: -0.01em; color: var(--text); }
+  header span { font-size: 13px; color: var(--text-muted); }
+  .badge-locked {
+    font-size: 11px;
+    font-weight: 500;
+    background: var(--blue-bg);
+    color: var(--blue);
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+
+  #preview-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    background: var(--bg);
+    position: relative;
+    overflow: auto;
+  }
+  #preview-bg {
+    position: absolute;
+    inset: 0;
+    background-image: radial-gradient(circle, rgba(0,0,0,0.07) 1px, transparent 1px);
+    background-size: 20px 20px;
+    pointer-events: none;
+  }
+  #pill-stack { position: relative; z-index: 1; max-width: 100%; }
+  #pill-stack canvas { display: block; max-width: 100%; height: auto; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.06)); }
+
+  #controls {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ctrl-section {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-hint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  textarea {
+    width: 100%;
+    font-family: 'Google Sans Text', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+    border: 1px solid var(--border-em);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    resize: vertical;
+    min-height: 90px;
+    color: var(--text);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-bg); }
+
+  .color-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .color-swatch {
+    width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+    border: 2.5px solid transparent; flex-shrink: 0;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.active { border-color: var(--text); }
+  input[type=color] {
+    width: 24px; height: 24px; border-radius: 50%;
+    border: 1px solid var(--border-em); padding: 0; cursor: pointer;
+    background: none; appearance: none; flex-shrink: 0;
+  }
+  input[type=color]::-webkit-color-swatch-wrapper { padding: 0; border-radius: 50%; }
+  input[type=color]::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+  .row { display: flex; gap: 8px; }
+  .seg-btn {
+    flex: 1; padding: 8px; font-size: 13px; font-weight: 500; border-radius: var(--radius-sm);
+    border: 1px solid var(--border-em); background: var(--bg);
+    cursor: pointer; color: var(--text-muted); font-family: inherit;
+    transition: all 0.15s;
+  }
+  .seg-btn:hover { color: var(--text); }
+  .seg-btn.active {
+    background: var(--surface); font-weight: 500;
+    color: var(--blue); border-color: var(--blue);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .seg-btn:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 2px solid var(--blue); outline-offset: 1px;
+  }
+
+  .field-readonly {
+    width: 100%; font-family: monospace; font-size: 12px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 12px; color: var(--text-muted); background: var(--bg);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  #metrics {
+    font-size: 11px; line-height: 1.7; color: var(--text-muted);
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 10px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  #metrics b { font-weight: 600; color: var(--text); }
+  #metrics .note { color: var(--text-hint); }
+
+  .export-section { padding: 20px; display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .btn-export {
+    width: 100%; padding: 12px; font-size: 14px; font-weight: 500;
+    background: var(--blue); color: white; border: none;
+    border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;
+    transition: background 0.15s, transform 0.1s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-export:hover { background: var(--blue-hover); }
+  .btn-export:active { transform: scale(0.99); }
+  .btn-secondary {
+    flex: 1; padding: 10px; font-size: 13px; font-weight: 500;
+    background: var(--bg); color: var(--text-muted); border: 1px solid var(--border-em);
+    border-radius: var(--radius-sm); cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text); background: var(--surface); }
+
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; grid-template-rows: 56px auto 1fr; }
+    #preview-panel { min-height: 240px; padding: 24px; }
+    #controls { border-left: none; border-top: 1px solid var(--border); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <h1>Text Box Generator</h1>
+    <span>&mdash; Cap-height Geometry System</span>
+  </div>
+  <div class="badge-locked">Google Sans Medium &middot; 72px Fixed</div>
+</header>
+
+<div id="preview-panel">
+  <div id="preview-bg"></div>
+  <div id="pill-stack"></div>
+</div>
+
+<div id="controls">
+
+  <div class="ctrl-section">
+    <div class="section-label">Text Content</div>
+    <textarea id="text-input" spellcheck="false">The quick brown
+fox jumped over
+the lazy dog.</textarea>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="section-label">Box Color</div>
+    <div class="color-row" id="swatches">
+      <div class="color-swatch active" style="background:#4285F4" data-color="#4285F4"></div>
+      <div class="color-swatch" style="background:#34A853" data-color="#34A853"></div>
+      <div class="color-swatch" style="background:#FBBC05" data-color="#FBBC05"></div>
+      <div class="color-swatch" style="background:#EA4335" data-color="#EA4335"></div>
+      <div class="color-swatch" style="background:#111111" data-color="#111111"></div>
+      <div class="color-swatch" style="background:#5f6368" data-color="#5f6368"></div>
+      <div class="color-swatch" style="background:#ffffff;border-color:#ccc;" data-color="#ffffff"></div>
+      <input type="color" value="#4285F4" id="custom-color" title="Custom box color">
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="section-label">Text Color</div>
+    <div class="color-row" id="text-swatches">
+      <div class="color-swatch active" style="background:#ffffff;border-color:#ccc;" data-color="#ffffff"></div>
+      <div class="color-swatch" style="background:#111111" data-color="#111111"></div>
+      <div class="color-swatch" style="background:#4285F4" data-color="#4285F4"></div>
+      <input type="color" value="#ffffff" id="custom-text-color" title="Custom text color">
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="section-label">Geometry Metrics</div>
+    <div id="metrics"></div>
+  </div>
+
+  <div class="export-section">
+    <div class="section-label">Auto Filename</div>
+    <div class="field-readonly" id="filename-preview">textbox.png</div>
+
+    <div class="section-label" style="margin-top:4px;">Export Scale</div>
+    <div class="row" id="scale-row">
+      <button class="seg-btn" data-scale="1">1&times;</button>
+      <button class="seg-btn" data-scale="2">2&times;</button>
+      <button class="seg-btn active" data-scale="3">3&times;</button>
+    </div>
+
+    <button class="btn-export" id="btn-png">Export PNG</button>
+    <div class="row">
+      <button class="btn-secondary" id="btn-svg">Download SVG</button>
+      <button class="btn-secondary" id="btn-copy">Copy SVG</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================================
+   GEOMETRY SYSTEM (GOOGLE SANS MEDIUM @ 72PX FIXED, CENTER ALIGNED)
+
+   Ratios & Calculations:
+     - FONT_SIZE: Fixed 72px
+     - FONT: Google Sans Text / Google Sans (Weight 500)
+     - ALIGNMENT: Fixed Center
+     - BOX HEIGHT: 2.000 * cap height
+     - PADDING X: 0.500 * cap height  (Matches diagram: (height - cap_height)/2)
+     - CORNER RADIUS: 0.1335606 * box height
+     - PITCH: 1.392 * cap height
+   ========================================================================= */
+
+const FONT_SIZE         = 72;
+const FONT_FAMILY       = "'Google Sans Text', 'Google Sans', sans-serif";
+const FONT_WEIGHT       = 500;
+
+const BOX_H_PER_CAP     = 2.000;
+const PAD_X_PER_CAP     = 0.500;              // (2.0 - 1.0) / 2 = 0.5 per side
+const CORNER_PER_BOX_H  = 13.77 / 103.1036;   // 0.1335606
+const PITCH_PER_CAP     = 1.392;
+const CAP_PER_EM_FALLBK = 0.716;
+
+/* ---------- State ---------- */
+let currentBg        = '#4285F4';
+let currentTextColor = '#ffffff';
+let currentScale     = 3;
+
+function getFontStr() {
+  return `${FONT_WEIGHT} ${FONT_SIZE}px ${FONT_FAMILY}`;
+}
+
+/* ---------- Measurement ---------- */
+const _mctx = document.createElement('canvas').getContext('2d');
+
+function measure(text, fontStr) {
+  _mctx.font = fontStr;
+  const m = _mctx.measureText(text);
+  return {
+    left:    m.actualBoundingBoxLeft || 0,
+    right:   m.actualBoundingBoxRight || m.width,
+    ascent:  m.actualBoundingBoxAscent || FONT_SIZE * 0.7,
+    descent: m.actualBoundingBoxDescent || FONT_SIZE * 0.2,
+    advance: m.width
+  };
+}
+
+function capHeight(fontStr) {
+  const a = measure('H', fontStr).ascent;
+  return (a && isFinite(a) && a > 0) ? a : CAP_PER_EM_FALLBK * FONT_SIZE;
+}
+
+/* ---------- Layout ---------- */
+function buildMetrics() {
+  const lines = document.getElementById('text-input').value
+                  .split('\n').filter(l => l.trim() !== '');
+  const fontStr = getFontStr();
+  const cap   = capHeight(fontStr);
+  const boxH  = BOX_H_PER_CAP    * cap;
+  const padX  = PAD_X_PER_CAP    * cap;
+  const round = CORNER_PER_BOX_H * boxH;
+  const pitch = PITCH_PER_CAP    * cap;
+  const baselineInBox = boxH / 2 + cap / 2;
+
+  const lineMetrics = lines.map(line => {
+    const m = measure(line, fontStr);
+    const inkW = m.left + m.right;
+    return { line, m, inkW, boxW: inkW + 2 * padX };
+  });
+
+  const maxW = lineMetrics.length ? Math.max(...lineMetrics.map(m => m.boxW)) : 0;
+  const positions = lineMetrics.map((_, i) => i * pitch);
+  const totalH = lineMetrics.length ? (lineMetrics.length - 1) * pitch + boxH : 0;
+
+  return { lineMetrics, positions, maxW, totalH, fontStr,
+           cap, boxH, padX, round, pitch, baselineInBox };
+}
+
+function boxLeftFor(m, maxW) {
+  // Locked to center alignment
+  return (maxW - m.boxW) / 2;
+}
+
+/* ---------- Painting ---------- */
+function paint(ctx, M, scale) {
+  ctx.scale(scale, scale);
+
+  function roundedRect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y,     x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x,     y + h, r);
+    ctx.arcTo(x,     y + h, x,     y,     r);
+    ctx.arcTo(x,     y,     x + w, y,     r);
+    ctx.closePath();
+  }
+
+  ctx.fillStyle = currentBg;
+  M.lineMetrics.forEach((m, i) => {
+    roundedRect(boxLeftFor(m, M.maxW), M.positions[i], m.boxW, M.boxH, M.round);
+    ctx.fill();
+  });
+
+  ctx.font = M.fontStr;
+  ctx.fillStyle = currentTextColor;
+  ctx.textBaseline = 'alphabetic';
+
+  M.lineMetrics.forEach((m, i) => {
+    const x = boxLeftFor(m, M.maxW) + M.padX + m.m.left;
+    ctx.fillText(m.line, x, M.positions[i] + M.baselineInBox);
+  });
+}
+
+/* ---------- Automatic Filename ---------- */
+function getAutoFilename(ext) {
+  const raw = document.getElementById('text-input').value.trim();
+  if (!raw) return 'textbox.' + ext;
+  
+  const clean = raw.split('\n')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .join('-')
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_]+/g, '-')
+    .substring(0, 45)
+    .replace(/^-+|-+$/g, '');
+
+  return (clean || 'textbox') + '.' + ext;
+}
+
+function updateFilenamePreview() {
+  document.getElementById('filename-preview').textContent = getAutoFilename('png');
+}
+
+/* ---------- Render ---------- */
+function render() {
+  const M = buildMetrics();
+
+  document.getElementById('metrics').innerHTML =
+    `Cap Height <b>${M.cap.toFixed(2)}px</b> &middot; ` +
+    `Box Height <b>${M.boxH.toFixed(2)}px</b><br>` +
+    `Padding <b>${M.padX.toFixed(2)}px</b> &middot; ` +
+    `Radius <b>${M.round.toFixed(2)}px</b><br>` +
+    `<span class="note">${M.lineMetrics.length} line${M.lineMetrics.length === 1 ? '' : 's'} &middot; ` +
+    `Canvas size ${Math.round(M.maxW)} &times; ${Math.round(M.totalH)}px</span>`;
+
+  updateFilenamePreview();
+
+  const stack = document.getElementById('pill-stack');
+  stack.innerHTML = '';
+  if (!M.lineMetrics.length || M.maxW <= 0) return;
+
+  const dpr = window.devicePixelRatio || 1;
+  const canvas = document.createElement('canvas');
+  canvas.width  = Math.round(M.maxW   * dpr);
+  canvas.height = Math.round(M.totalH * dpr);
+  canvas.style.width  = M.maxW + 'px';
+  canvas.style.height = M.totalH + 'px';
+  paint(canvas.getContext('2d'), M, dpr);
+  stack.appendChild(canvas);
+}
+
+/* ---------- Controls Event Listeners ---------- */
+document.getElementById('text-input').addEventListener('input', render);
+
+document.querySelectorAll('#swatches .color-swatch').forEach(s => {
+  s.addEventListener('click', () => {
+    document.querySelectorAll('#swatches .color-swatch').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    currentBg = s.dataset.color;
+    document.getElementById('custom-color').value = currentBg;
+    render();
+  });
+});
+document.getElementById('custom-color').addEventListener('input', e => {
+  currentBg = e.target.value;
+  document.querySelectorAll('#swatches .color-swatch').forEach(x => x.classList.remove('active'));
+  render();
+});
+
+document.querySelectorAll('#text-swatches .color-swatch').forEach(s => {
+  s.addEventListener('click', () => {
+    document.querySelectorAll('#text-swatches .color-swatch').forEach(x => x.classList.remove('active'));
+    s.classList.add('active');
+    currentTextColor = s.dataset.color;
+    document.getElementById('custom-text-color').value = currentTextColor;
+    render();
+  });
+});
+document.getElementById('custom-text-color').addEventListener('input', e => {
+  currentTextColor = e.target.value;
+  document.querySelectorAll('#text-swatches .color-swatch').forEach(x => x.classList.remove('active'));
+  render();
+});
+
+document.querySelectorAll('#scale-row .seg-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#scale-row .seg-btn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    currentScale = parseInt(b.dataset.scale, 10);
+  });
+});
+
+/* ---------- Export ---------- */
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.download = filename;
+  a.href = URL.createObjectURL(blob);
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.getElementById('btn-png').addEventListener('click', () => {
+  const M = buildMetrics();
+  if (!M.lineMetrics.length || M.maxW <= 0) return;
+  const canvas = document.createElement('canvas');
+  canvas.width  = Math.round(M.maxW   * currentScale);
+  canvas.height = Math.round(M.totalH * currentScale);
+  paint(canvas.getContext('2d'), M, currentScale);
+  canvas.toBlob(blob => downloadBlob(blob, getAutoFilename('png')));
+});
+
+function buildSVG() {
+  const M = buildMetrics();
+  if (!M.lineMetrics.length || M.maxW <= 0) return null;
+  const W = M.maxW.toFixed(2), H = M.totalH.toFixed(2);
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`;
+
+  M.lineMetrics.forEach((m, i) => {
+    const top  = M.positions[i];
+    const left = boxLeftFor(m, M.maxW);
+    svg += `<rect x="${left.toFixed(2)}" y="${top.toFixed(2)}" `
+         + `width="${m.boxW.toFixed(2)}" height="${M.boxH.toFixed(2)}" `
+         + `rx="${M.round.toFixed(2)}" fill="${currentBg}"/>`;
+  });
+
+  M.lineMetrics.forEach((m, i) => {
+    const top  = M.positions[i];
+    const left = boxLeftFor(m, M.maxW);
+    const x = left + M.padX + m.m.left;
+    const y = top + M.baselineInBox;
+    const esc = m.line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    svg += `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${FONT_SIZE}" `
+         + `font-weight="${FONT_WEIGHT}" fill="${currentTextColor}" `
+         + `font-family="Google Sans Text, Google Sans, sans-serif">${esc}</text>`;
+  });
+
+  return svg + '</svg>';
+}
+
+document.getElementById('btn-svg').addEventListener('click', () => {
+  const svg = buildSVG();
+  if (svg) downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), getAutoFilename('svg'));
+});
+
+document.getElementById('btn-copy').addEventListener('click', () => {
+  const svg = buildSVG();
+  if (!svg) return;
+  const btn = document.getElementById('btn-copy');
+  navigator.clipboard.writeText(svg).then(() => {
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy SVG'; }, 1800);
+  }).catch(() => {
+    btn.textContent = "Couldn't copy";
+    setTimeout(() => { btn.textContent = 'Copy SVG'; }, 1800);
+  });
+});
+
+/* ---------- Boot ---------- */
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(render);
+}
+render();
+</script>
+</body>
+</html>
