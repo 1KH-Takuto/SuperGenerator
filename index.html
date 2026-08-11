@@ -283,10 +283,11 @@ the lazy dog.</textarea>
      - FONT_SIZE: Fixed 72px
      - FONT: Google Sans Text / Google Sans (Weight 500)
      - ALIGNMENT: Fixed Center
-     - BOX HEIGHT: 2.000 * cap height
+     - BOX HEIGHT: 2.000 * cap height (e.g. 101.8px)
      - PADDING X: 0.500 * cap height  (Matches diagram: (height - cap_height)/2)
      - CORNER RADIUS: 0.1335606 * box height
-     - PITCH: 1.392 * cap height
+     - PITCH (LINE SPACING): 2.000 * cap height (Matches box height so lines 
+       never overlap and leading keeps ascenders/descenders spacious)
    ========================================================================= */
 
 const FONT_SIZE         = 72;
@@ -296,7 +297,7 @@ const FONT_WEIGHT       = 500;
 const BOX_H_PER_CAP     = 2.000;
 const PAD_X_PER_CAP     = 0.500;              // (2.0 - 1.0) / 2 = 0.5 per side
 const CORNER_PER_BOX_H  = 13.77 / 103.1036;   // 0.1335606
-const PITCH_PER_CAP     = 1.392;
+const PITCH_PER_CAP     = 2.000;              // Fixed leading pitch = box height (2.0 * cap)
 const CAP_PER_EM_FALLBK = 0.716;
 
 /* ---------- State ---------- */
@@ -337,7 +338,7 @@ function buildMetrics() {
   const boxH  = BOX_H_PER_CAP    * cap;
   const padX  = PAD_X_PER_CAP    * cap;
   const round = CORNER_PER_BOX_H * boxH;
-  const pitch = PITCH_PER_CAP    * cap;
+  const pitch = PITCH_PER_CAP    * cap;       // Pitch equals box height for full leading
   const baselineInBox = boxH / 2 + cap / 2;
 
   const lineMetrics = lines.map(line => {
@@ -420,7 +421,7 @@ function render() {
     `Cap Height <b>${M.cap.toFixed(2)}px</b> &middot; ` +
     `Box Height <b>${M.boxH.toFixed(2)}px</b><br>` +
     `Padding <b>${M.padX.toFixed(2)}px</b> &middot; ` +
-    `Radius <b>${M.round.toFixed(2)}px</b><br>` +
+    `Leading Pitch <b>${M.pitch.toFixed(2)}px</b><br>` +
     `<span class="note">${M.lineMetrics.length} line${M.lineMetrics.length === 1 ? '' : 's'} &middot; ` +
     `Canvas size ${Math.round(M.maxW)} &times; ${Math.round(M.totalH)}px</span>`;
 
