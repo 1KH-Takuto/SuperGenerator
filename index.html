@@ -6,7 +6,7 @@
 <title>Text Box Generator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Text:wght@500&family=Google+Sans:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@500&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -26,7 +26,7 @@
   }
 
   body {
-    font-family: 'Google Sans Text', 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
@@ -109,7 +109,7 @@
 
   textarea {
     width: 100%;
-    font-family: 'Google Sans Text', sans-serif;
+    font-family: 'Google Sans', sans-serif;
     font-size: 14px;
     font-weight: 500;
     line-height: 1.5;
@@ -280,7 +280,7 @@
    Red Square Grid Unit S = 0.5 * cap_height:
      - FONT_SIZE: Fixed 72px
      - MAX_CANVAS_WIDTH: Fixed 840px (auto word-wrapping)
-     - FONT: Google Sans Text / Google Sans (Weight 500)
+     - FONT: Google Sans (Weight 500)
      - ALIGNMENT: Fixed Center
      - RED SQUARE UNIT S: 0.5 * cap_height
      - BOX HEIGHT: 2.000 * cap_height (4 * S)
@@ -291,7 +291,7 @@
 
 const FONT_SIZE         = 72;
 const MAX_CANVAS_WIDTH  = 840;               // Maximum allowable box width in px
-const FONT_FAMILY       = "'Google Sans Text', 'Google Sans', sans-serif";
+const FONT_FAMILY       = "'Google Sans', sans-serif";
 const FONT_WEIGHT       = 500;
 
 const BOX_H_PER_CAP     = 2.000;              // 4 * S
@@ -559,7 +559,7 @@ function buildSVG() {
     const esc = m.line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     svg += `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${FONT_SIZE}" `
          + `font-weight="${FONT_WEIGHT}" fill="${currentTextColor}" `
-         + `font-family="Google Sans Text, Google Sans, sans-serif">${esc}</text>`;
+         + `font-family="Google Sans, sans-serif">${esc}</text>`;
   });
 
   return svg + '</svg>';
@@ -584,10 +584,12 @@ document.getElementById('btn-copy').addEventListener('click', () => {
 });
 
 /* ---------- Boot ---------- */
-if (document.fonts && document.fonts.ready) {
-  document.fonts.ready.then(render);
+if (document.fonts) {
+  document.fonts.load('500 72px "Google Sans"').then(() => render()).catch(() => render());
+  document.fonts.ready.then(() => render());
+} else {
+  render();
 }
-render();
 </script>
 </body>
 </html>
